@@ -1,0 +1,16 @@
+name: Movecraft-Autopilot
+version: '${version}'
+
+main: net.countercraft.movecraft.autopilot.MovecraftAutopilot
+api-version: 1.21
+load: POSTWORLD
+depend:
+  - Movecraft
+  - Movecraft-Combat
+commands:
+  pilotnpc:
+    usage: /pilotnpc <crafttype>
+    description: test
+  comehere:
+    usage: /comehere
+    description: yeah
