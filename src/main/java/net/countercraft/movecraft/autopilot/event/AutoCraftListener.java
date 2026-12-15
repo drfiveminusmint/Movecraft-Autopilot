@@ -1,20 +1,18 @@
 package net.countercraft.movecraft.autopilot.event;
 
-import net.countercraft.movecraft.autopilot.MovecraftAutopilot;
 import net.countercraft.movecraft.autopilot.craft.AutoCraft;
 import net.countercraft.movecraft.autopilot.craft.NPCManager;
-import net.countercraft.movecraft.combat.MovecraftCombat;
 import net.countercraft.movecraft.combat.features.tracking.DamageRecord;
-import net.countercraft.movecraft.combat.features.tracking.DamageTracking;
 import net.countercraft.movecraft.combat.features.tracking.events.CraftDamagedByEvent;
 import net.countercraft.movecraft.combat.features.tracking.events.CraftSunkByEvent;
-import net.countercraft.movecraft.craft.Craft;
 import net.countercraft.movecraft.craft.CraftManager;
-import net.countercraft.movecraft.events.*;
+import net.countercraft.movecraft.events.CraftCollisionEvent;
+import net.countercraft.movecraft.events.CraftReleaseEvent;
+import net.countercraft.movecraft.events.CraftRotateEvent;
+import net.countercraft.movecraft.events.CraftSinkEvent;
+import net.countercraft.movecraft.events.CraftTranslateEvent;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
-
-import java.util.logging.Level;
 
 public class AutoCraftListener implements Listener {
     @EventHandler
@@ -61,13 +59,11 @@ public class AutoCraftListener implements Listener {
     public void onCraftRotate(CraftRotateEvent event) {
         if (event.getCraft() instanceof AutoCraft autoCraft)
             autoCraft.getBrain().onRotate(event.getRotation());
-        MovecraftAutopilot.getInstance().getLogger().log(Level.INFO, "Rotate Detected!");
     }
 
     @EventHandler
     public void onCraftTranslate(CraftTranslateEvent event) {
         if (event.getCraft() instanceof AutoCraft autoCraft)
             autoCraft.getBrain().onTranslate();
-        MovecraftAutopilot.getInstance().getLogger().log(Level.INFO, "Translate Detected!");
     }
 }

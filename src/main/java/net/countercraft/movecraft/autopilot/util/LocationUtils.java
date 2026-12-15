@@ -4,7 +4,6 @@ import net.countercraft.movecraft.CruiseDirection;
 import net.countercraft.movecraft.MovecraftLocation;
 import net.countercraft.movecraft.craft.Craft;
 import net.countercraft.movecraft.craft.type.CraftType;
-import net.countercraft.movecraft.util.hitboxes.HitBox;
 import org.bukkit.Material;
 
 public class LocationUtils {

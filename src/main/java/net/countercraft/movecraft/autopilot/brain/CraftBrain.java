@@ -1,6 +1,5 @@
 package net.countercraft.movecraft.autopilot.brain;
 
-import net.countercraft.movecraft.MovecraftLocation;
 import net.countercraft.movecraft.MovecraftRotation;
 import net.countercraft.movecraft.autopilot.brain.action.Action;
 import net.countercraft.movecraft.craft.Craft;
