@@ -28,7 +28,7 @@ public class BasicPathFinder implements PathFinder {
     private CruiseDirection craftDirection;
     private final Deque<Action> actionQueue = new ConcurrentLinkedDeque<>();
 
-    private static final int MAX_DEPTH = 1;
+    private static final int MAX_DEPTH = 12;
 
     public BasicPathFinder(AutoCraft craft) {
         this.craft = craft;
@@ -59,19 +59,17 @@ public class BasicPathFinder implements PathFinder {
                 if (direction.ordinal() < 4) {
                     movementDisplacement = LocationUtils.cruiseVector(
                             direction,
-                            (Integer) craft.getType().getPerWorldProperty(CraftType.PER_WORLD_CRUISE_SKIP_BLOCKS, craft.getWorld())
+                            (Integer) craft.getType().getPerWorldProperty(CraftType.PER_WORLD_CRUISE_SKIP_BLOCKS, craft.getWorld()) + 1
                     );
                 } else {
                     movementDisplacement = LocationUtils.cruiseVector(
                             direction,
-                            (Integer) craft.getType().getPerWorldProperty(CraftType.PER_WORLD_VERT_CRUISE_SKIP_BLOCKS, craft.getWorld())
+                            (Integer) craft.getType().getPerWorldProperty(CraftType.PER_WORLD_VERT_CRUISE_SKIP_BLOCKS, craft.getWorld()) + 1
                     );
                 }
                 if (LocationUtils.minecraftDistance(goalPose.location(), currentLocation.add(movementDisplacement)) < taxicabDistance)
                     goodMoves.put(direction, movementDisplacement);
             }
-            MovecraftAutopilot.getInstance().getLogger().log(Level.INFO, "Distance is: " + taxicabDistance);
-            MovecraftAutopilot.getInstance().getLogger().log(Level.INFO, "Found this many good moves: " + goodMoves.size());
             if (goodMoves.isEmpty() || taxicabDistance <= 2) {
                 // this probably means we're one or two blocks off
                 // rotate into place and teleport a short distance
@@ -110,11 +108,9 @@ public class BasicPathFinder implements PathFinder {
 
                 actionQueue.add(new CruiseAction(craft, direction));
                 currentLocation = currentLocation.add(goodMoves.get(direction));
-                moveFound = true;
                 break;
             }
             if (moveFound) continue;
-            MovecraftAutopilot.getInstance().getLogger().log(Level.WARNING, "No legal moves found!");
 
             // If execution reaches here, this means that no legal move can get us closer to our goal.
             // hooo boy
@@ -149,11 +145,6 @@ public class BasicPathFinder implements PathFinder {
 
     @Override
     public @Nullable Action nextAction() {
-        if (actionQueue.isEmpty()) {
-            MovecraftAutopilot.getInstance().getLogger().log(Level.WARNING, "pathfinder queue empty (probably bad)");
-        } else {
-            MovecraftAutopilot.getInstance().getLogger().log(Level.INFO, String.format("%d actions in queue", actionQueue.size()));
-        }
         return actionQueue.poll();
     }
 

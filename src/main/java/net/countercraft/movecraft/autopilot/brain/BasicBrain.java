@@ -2,10 +2,9 @@ package net.countercraft.movecraft.autopilot.brain;
 
 import net.countercraft.movecraft.CruiseDirection;
 import net.countercraft.movecraft.MovecraftRotation;
-import net.countercraft.movecraft.autopilot.MovecraftAutopilot;
 import net.countercraft.movecraft.autopilot.brain.action.Action;
-import net.countercraft.movecraft.autopilot.brain.action.RotateAction;
 import net.countercraft.movecraft.autopilot.brain.action.OngoingAction;
+import net.countercraft.movecraft.autopilot.brain.action.RotateAction;
 import net.countercraft.movecraft.autopilot.craft.AutoCraft;
 import net.countercraft.movecraft.autopilot.util.DirectionUtils;
 import net.countercraft.movecraft.craft.Craft;
@@ -13,8 +12,6 @@ import net.countercraft.movecraft.events.CraftReleaseEvent;
 import org.bukkit.OfflinePlayer;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.logging.Level;
 
 public class BasicBrain implements CraftBrain {
     private final AutoCraft craft;
@@ -53,7 +50,6 @@ public class BasicBrain implements CraftBrain {
     public void overrideGoal(Pose goal) {
         goalPose = goal;
         pathFinder.setGoal(goalPose, direction);
-        pathFinder.recalculate();
     }
 
     @Override
@@ -61,7 +57,6 @@ public class BasicBrain implements CraftBrain {
         if (AIWaitTicks-- > 0) return;
         // check if we're in the right position, or if we're only off by a rotation
         if (goalPose.location().equals(craft.getHitBox().getMidPoint())) {
-            MovecraftAutopilot.getInstance().getLogger().log(Level.WARNING, "flag is win!");
             if(goalPose.direction() == direction) {
                 action = null; // do nothing
                 AIWaitTicks = 30;
@@ -80,9 +75,6 @@ public class BasicBrain implements CraftBrain {
         if (action == null) {
             if (pathFinder.isPathFinished()) {
                 pathFinder.setGoal(goalPose, direction);
-                pathFinder.recalculate();
-                if (((BasicPathFinder) pathFinder).debugIsQueueEmpty())
-                    MovecraftAutopilot.getInstance().getLogger().log(Level.WARNING, "pathfinder queue empty (probably bad)");
             }
             AIWaitTicks = 10;
         }
@@ -98,7 +90,6 @@ public class BasicBrain implements CraftBrain {
     @Override
     public void onTranslate() {
         if (action != null) {
-            MovecraftAutopilot.getInstance().getLogger().log(Level.INFO, String.format("%d turns remain", action.getRepeatCount()));
             action.setRepeatCount(action.getRepeatCount() - 1);
             if (action.getRepeatCount() < 0 && action instanceof OngoingAction stoppableAction)
                 stoppableAction.stop();
