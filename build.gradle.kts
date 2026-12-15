@@ -1,3 +1,5 @@
+import org.gradle.kotlin.dsl.wrapper
+
 plugins {
     id("java-library")
     id("maven-publish")
@@ -42,5 +44,9 @@ tasks {
         filesMatching("plugin.yml") {
             expand(props)
         }
+    }
+
+    wrapper  {
+        gradleVersion = "9.4"
     }
 }
