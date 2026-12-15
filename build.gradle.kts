@@ -45,8 +45,4 @@ tasks {
             expand(props)
         }
     }
-
-    wrapper  {
-        gradleVersion = "9.4"
-    }
 }
