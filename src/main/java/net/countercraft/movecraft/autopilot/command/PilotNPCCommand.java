@@ -1,8 +1,9 @@
 package net.countercraft.movecraft.autopilot.command;
 
 import net.countercraft.movecraft.MovecraftLocation;
+import net.countercraft.movecraft.autopilot.brain.AStarCraftPathfinder;
 import net.countercraft.movecraft.autopilot.brain.BasicBrain;
-import net.countercraft.movecraft.autopilot.brain.BasicPathFinder;
+import net.countercraft.movecraft.autopilot.brain.BasicPathfinder;
 import net.countercraft.movecraft.autopilot.craft.AutoCraft;
 import net.countercraft.movecraft.autopilot.craft.NPCManager;
 import net.countercraft.movecraft.craft.CraftManager;
@@ -37,7 +38,7 @@ public class PilotNPCCommand implements CommandExecutor {
                                 new AutoCraft(type, world)),
                         world, player, player,
                         craft -> () -> {
-                            ((AutoCraft)craft).setBrain(new BasicBrain((AutoCraft) craft, new BasicPathFinder((AutoCraft) craft)));
+                            ((AutoCraft)craft).setBrain(new BasicBrain((AutoCraft) craft, new AStarCraftPathfinder((AutoCraft) craft)));
                             NPCManager.getInstance().addNPC((AutoCraft) craft);
                             player.sendMessage("AutoCraft has been detected.");
                         }

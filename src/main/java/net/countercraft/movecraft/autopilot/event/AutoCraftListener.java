@@ -1,5 +1,6 @@
 package net.countercraft.movecraft.autopilot.event;
 
+import net.countercraft.movecraft.autopilot.MovecraftAutopilot;
 import net.countercraft.movecraft.autopilot.craft.AutoCraft;
 import net.countercraft.movecraft.autopilot.craft.NPCManager;
 import net.countercraft.movecraft.combat.features.tracking.DamageRecord;
@@ -13,6 +14,8 @@ import net.countercraft.movecraft.events.CraftSinkEvent;
 import net.countercraft.movecraft.events.CraftTranslateEvent;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+
+import java.util.logging.Level;
 
 public class AutoCraftListener implements Listener {
     @EventHandler

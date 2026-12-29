@@ -15,15 +15,15 @@ import org.jetbrains.annotations.Nullable;
 
 public class BasicBrain implements CraftBrain {
     private final AutoCraft craft;
-    private PathFinder pathFinder;
+    private CraftPathfinder craftPathfinder;
     private CruiseDirection direction;
     private Pose goalPose;
     private Action action;
     private int AIWaitTicks = 0;
 
-    public BasicBrain(@NotNull AutoCraft craft, PathFinder pathFinder) {
+    public BasicBrain(@NotNull AutoCraft craft, CraftPathfinder craftPathfinder) {
         this.craft = craft;
-        this.pathFinder = pathFinder;
+        this.craftPathfinder = craftPathfinder;
         // detect which direction our craft is facing
         direction = DirectionUtils.getCraftFacing(craft);
         if (direction == CruiseDirection.NONE) {
@@ -49,7 +49,7 @@ public class BasicBrain implements CraftBrain {
     @Override
     public void overrideGoal(Pose goal) {
         goalPose = goal;
-        pathFinder.setGoal(goalPose, direction);
+        craftPathfinder.setGoal(goalPose, direction);
     }
 
     @Override
@@ -71,16 +71,16 @@ public class BasicBrain implements CraftBrain {
         }
         // we're not in the right position, so handle pathfinding
         if (action == null || action.getRepeatCount() <= 0)
-            action = pathFinder.nextAction();
+            action = craftPathfinder.nextAction();
         if (action == null) {
-            if (pathFinder.isPathFinished()) {
-                pathFinder.setGoal(goalPose, direction);
+            if (craftPathfinder.isPathFinished()) {
+                craftPathfinder.setGoal(goalPose, direction);
             }
             AIWaitTicks = 10;
         }
     }
 
-    public void setPathFinder(PathFinder pathFinder) {this.pathFinder = pathFinder;}
+    public void setPathFinder(CraftPathfinder craftPathfinder) {this.craftPathfinder = craftPathfinder;}
 
     @Override
     public void onRotate(MovecraftRotation rotation) {
@@ -96,9 +96,17 @@ public class BasicBrain implements CraftBrain {
         }
     }
 
+    // when we bonk, reevaluate our path
     @Override
     public void onCollide() {
-
+        System.out.println("bonk!");
+        if (action instanceof OngoingAction o)
+        {
+            o.setRepeatCount(0);
+            o.stop();
+        }
+        action = null;
+        craftPathfinder.recalculate();
     }
 
     @Override

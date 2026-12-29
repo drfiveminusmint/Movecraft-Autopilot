@@ -1,5 +1,6 @@
 package net.countercraft.movecraft.autopilot;
 
+import de.bsommerfeld.pathetic.bukkit.PatheticBukkit;
 import net.countercraft.movecraft.autopilot.command.ComeHereCommand;
 import net.countercraft.movecraft.autopilot.command.PilotNPCCommand;
 import net.countercraft.movecraft.autopilot.craft.NPCManager;
@@ -12,7 +13,8 @@ public final class MovecraftAutopilot extends JavaPlugin {
 
     @Override
     public void onEnable() {
-        // Plugin startup logic
+        // Startup Pathetic
+        PatheticBukkit.initialize(this);
         instance = this;
         NPCManager.init();
         NPCManager.getInstance().runTaskTimer(this, 0, 1);
@@ -23,7 +25,8 @@ public final class MovecraftAutopilot extends JavaPlugin {
 
     @Override
     public void onDisable() {
-        // Plugin shutdown logic
+        // Shutdown Pathetic to avoid a memory leak
+        PatheticBukkit.shutdown();
     }
 
     public static MovecraftAutopilot getInstance() {
