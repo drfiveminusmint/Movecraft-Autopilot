@@ -6,13 +6,25 @@ import net.countercraft.movecraft.MovecraftLocation;
 import net.countercraft.movecraft.autopilot.MovecraftAutopilot;
 import net.countercraft.movecraft.craft.Craft;
 import net.countercraft.movecraft.craft.type.CraftType;
-import net.countercraft.movecraft.processing.CachedMovecraftWorld;
 import net.countercraft.movecraft.processing.MovecraftWorld;
 import org.bukkit.Material;
 
+import java.util.HashMap;
 import java.util.logging.Level;
 
 public class LocationUtils {
+
+    // I don't trust the JVM to optimize this
+    public static final HashMap<CruiseDirection, MovecraftLocation> DIRECTION_VECTORS = new HashMap<>();
+    static  {
+        DIRECTION_VECTORS.put(CruiseDirection.NORTH, new MovecraftLocation(0, 0, -1));
+        DIRECTION_VECTORS.put(CruiseDirection.SOUTH, new MovecraftLocation(0, 0, 1));
+        DIRECTION_VECTORS.put(CruiseDirection.EAST, new MovecraftLocation(1, 0, 0));
+        DIRECTION_VECTORS.put(CruiseDirection.WEST, new MovecraftLocation(-1, 0, 0));
+        DIRECTION_VECTORS.put(CruiseDirection.UP, new MovecraftLocation(0, 1, 0));
+        DIRECTION_VECTORS.put(CruiseDirection.DOWN, new MovecraftLocation(0, -1, 0));
+        DIRECTION_VECTORS.put(CruiseDirection.NONE, new MovecraftLocation(0,0,0));
+    }
     public static int minecraftDistance(MovecraftLocation location1, MovecraftLocation location2) {
         return Math.abs(location1.getX() - location2.getX()) +
                 Math.abs(location1.getY() - location2.getY()) +
@@ -20,15 +32,7 @@ public class LocationUtils {
     }
 
     public static MovecraftLocation cruiseVector(CruiseDirection direction, int cruiseBlocks) {
-        return switch (direction) {
-            case NORTH -> new MovecraftLocation(0, 0, -cruiseBlocks);
-            case SOUTH -> new MovecraftLocation(0, 0, cruiseBlocks);
-            case WEST -> new MovecraftLocation(-cruiseBlocks, 0, 0);
-            case EAST -> new MovecraftLocation(cruiseBlocks, 0, 0);
-            case UP -> new MovecraftLocation(0, cruiseBlocks, 0);
-            case DOWN -> new MovecraftLocation(0, -cruiseBlocks, 0);
-            case null, default -> new MovecraftLocation(0, 0, 0);
-        };
+        return DIRECTION_VECTORS.get(direction).scalarMultiply(cruiseBlocks);
     }
 
     public static boolean detectCollisionSafe(Craft c, MovecraftLocation displacement, MovecraftWorld world) {

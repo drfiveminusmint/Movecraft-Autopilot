@@ -13,8 +13,11 @@ import de.bsommerfeld.pathetic.bukkit.provider.LoadingNavigationPointProvider;
 import de.bsommerfeld.pathetic.engine.factory.AStarPathfinderFactory;
 import net.countercraft.movecraft.CruiseDirection;
 import net.countercraft.movecraft.MovecraftLocation;
+import net.countercraft.movecraft.MovecraftRotation;
 import net.countercraft.movecraft.autopilot.MovecraftAutopilot;
 import net.countercraft.movecraft.autopilot.brain.action.Action;
+import net.countercraft.movecraft.autopilot.brain.action.CruiseAction;
+import net.countercraft.movecraft.autopilot.brain.action.RotateAction;
 import net.countercraft.movecraft.autopilot.brain.action.TranslateAction;
 import net.countercraft.movecraft.autopilot.craft.AutoCraft;
 import net.countercraft.movecraft.autopilot.util.LocationUtils;
@@ -24,9 +27,10 @@ import net.countercraft.movecraft.processing.WorldManager;
 import org.bukkit.World;
 import org.jetbrains.annotations.Nullable;
 
+import java.awt.datatransfer.FlavorEvent;
+import java.util.Deque;
 import java.util.List;
-import java.util.Queue;
-import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.ConcurrentLinkedDeque;
 import java.util.logging.Level;
 
 public class AStarCraftPathfinder implements CraftPathfinder {
@@ -40,7 +44,7 @@ public class AStarCraftPathfinder implements CraftPathfinder {
     private boolean pathDone = true;
 
     private Pathfinder pathfinder;
-    private Queue<Action> actions = new ConcurrentLinkedQueue<>();
+    private Deque<Action> actions = new ConcurrentLinkedDeque<>();
 
     public AStarCraftPathfinder(AutoCraft craft) {
         this.craft = craft;
@@ -74,15 +78,15 @@ public class AStarCraftPathfinder implements CraftPathfinder {
                 // Threading & Safety
                 .async(false) // We manually handle async by running this on the WorldManager thread
                 .fallback(true)
-                .maxIterations(25_000) // iterating is very expensive, so cap this low ish
+                .maxIterations(5_000) // iterating is very expensive, so cap this low ish
                 .maxLength(200) // these paths can get pretty long
 
                 // Physics & Math
                 .neighborStrategy(neighborStrategy)
                 .heuristicStrategy(HeuristicStrategies.LINEAR)
                 .heuristicWeights(HeuristicWeights.create(
-                        1, 0, // prefer grid aligned
-                        6, // MASSIVELY prefer moving in straight lines
+                        5, 0, // massively prefer grid aligned
+                        0, // this stops us from cruising in a straight line
                         1)) // Slightly disfavor ascending/descending
 
                 // TODO: hook into Movecraft's chunk caching
@@ -103,6 +107,14 @@ public class AStarCraftPathfinder implements CraftPathfinder {
     @Override
     public void recalculate() {
         pathDone = false;
+        actions.clear();
+        // the pathfinder is very bad at finding paths over extremely short distances, so we give it a little help (cheat just a bit)
+        if (LocationUtils.minecraftDistance(goal.location(), craft.getHitBox().getMidPoint()) <= 3) {
+            rotateTo(startDirection, goal.direction());
+            // teleport just a short distance
+            actions.addLast(new TranslateAction(craft, goal.location().subtract(craft.getHitBox().getMidPoint()), bukkitWorld));
+            return;
+        }
         WorldManager.INSTANCE.submit(() -> pathfinder.findPath(LocationUtils.positionFromMovLoc(craft.getHitBox().getMidPoint()),
                 LocationUtils.positionFromMovLoc(goal.location())).ifPresent(result -> {
 
@@ -115,12 +127,48 @@ public class AStarCraftPathfinder implements CraftPathfinder {
                 MovecraftAutopilot.getInstance().getLogger().log(Level.INFO, "pathfinding failure");
             // Build action queue
             MovecraftLocation prevML = craft.getHitBox().getMidPoint();
+            CruiseDirection direction = startDirection;
             for (PathPosition pos : result.getPath()) {
                 // Debug
                 MovecraftAutopilot.getInstance().getLogger().log(Level.INFO, "moving to" + pos.toString());
-                // for debugging purposes ONLY
                 MovecraftLocation newML = LocationUtils.movLocFromPosition(pos);
-                actions.add(new TranslateAction(craft, newML.subtract(prevML), bukkitWorld));
+                // skip our first point
+                if (prevML.equals(newML)) {
+                    continue;
+                }
+                MovecraftLocation delta = newML.subtract(prevML);
+                int absLength = Math.abs(delta.getX()) + Math.abs(delta.getY()) + Math.abs(delta.getZ());
+                // evil code; we're trying to check whether this MovecraftLocation only has a nonzero value along one axis,
+                // and that it has an absolute magnitude above 1
+                // we assume delta will never be zero
+                if (absLength != 1 &&
+                    delta.getX() * delta.getY() == 0 &&
+                    delta.getY() * delta.getZ() == 0 &&
+                    delta.getZ() * delta.getX() == 0) {
+                    MovecraftAutopilot.getInstance().getLogger().log(Level.INFO, "breakpoint 1");
+                    MovecraftLocation normalizedDelta = delta.scalarDivide(absLength);
+                    MovecraftAutopilot.getInstance().getLogger().log(Level.INFO, "normalized vector is" + normalizedDelta);
+                    // we're cruising
+                    // sanity check and identify direction
+                    for (CruiseDirection other : LocationUtils.DIRECTION_VECTORS.keySet()) {
+                        MovecraftAutopilot.getInstance().getLogger().log(Level.INFO, "testing vs. " + other.name() + " : " + LocationUtils.DIRECTION_VECTORS.get(other));
+                        if (LocationUtils.DIRECTION_VECTORS.get(other).equals(normalizedDelta)) {
+                            if (other == direction && !actions.isEmpty() && actions.getLast() instanceof CruiseAction action) {
+                                // add onto the current CruiseAction
+                                MovecraftAutopilot.getInstance().getLogger().log(Level.INFO, "Current direction is correct");
+                                action.setRepeatCount(action.getRepeatCount() + 1);
+                            } else {
+                                // create new CruiseAction
+                                MovecraftAutopilot.getInstance().getLogger().log(Level.INFO, "Switching to " + other.name());
+                                rotateTo(direction, other);
+                                direction = other;
+                                actions.addLast(new CruiseAction(craft, direction));
+                            }
+                            break;
+                        }
+                    }
+                    // fallback
+                } else actions.add(new TranslateAction(craft, delta, bukkitWorld));
                 prevML = newML;
             }
             pathDone = true;
@@ -136,6 +184,20 @@ public class AStarCraftPathfinder implements CraftPathfinder {
     @Override
     public boolean isPathFinished() {
         return pathDone;
+    }
+
+    private void rotateTo(CruiseDirection current, CruiseDirection target) {
+        // return if not a cardinal direction
+        if (target.ordinal() > 3) return;
+        while (current != target) {
+            if (current.getRotated2D(MovecraftRotation.CLOCKWISE) == target) {
+                actions.add(new RotateAction(craft, MovecraftRotation.CLOCKWISE));
+                current = current.getRotated2D(MovecraftRotation.CLOCKWISE);
+            } else {
+                actions.add(new RotateAction(craft, MovecraftRotation.ANTICLOCKWISE));
+                current = current.getRotated2D(MovecraftRotation.ANTICLOCKWISE);
+            }
+        }
     }
 
     private static final class AirshipValidator implements ValidationProcessor {
